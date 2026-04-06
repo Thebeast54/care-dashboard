@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Care Coordination Risk Dashboard</title>
+  <style>
+    :root{
+      --bg:#f6f8fb;
+      --card:#ffffff;
+      --text:#1f2937;
+      --muted:#6b7280;
+      --border:#e5e7eb;
+      --danger:#dc2626;
+      --warn:#d97706;
+      --safe:#059669;
+      --blue:#2563eb;
+      --shadow:0 10px 24px rgba(15,23,42,.08);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      background:var(--bg);
+      color:var(--text);
+    }
+    .wrap{
+      max-width:1400px;
+      margin:0 auto;
+      padding:24px;
+    }
+    .header{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:16px;
+      margin-bottom:20px;
+    }
+    h1{margin:0 0 6px 0;font-size:32px}
+    .sub{color:var(--muted);line-height:1.45}
+    .pill{
+      display:inline-block;
+      padding:8px 12px;
+      border-radius:999px;
+      background:#eef2ff;
+      color:#3730a3;
+      font-weight:600;
+      font-size:13px;
+      margin-left:8px;
+    }
+    .controls{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:16px;
+      display:grid;
+      grid-template-columns:repeat(5,minmax(160px,1fr));
+      gap:12px;
+      margin-bottom:18px;
+    }
+    .controls label{
+      display:block;
+      font-size:12px;
+      color:var(--muted);
+      margin-bottom:6px;
+      font-weight:600;
+    }
+    .controls input,.controls select, .controls button{
+      width:100%;
+      padding:10px 12px;
+      border:1px solid var(--border);
+      border-radius:12px;
+      font-size:14px;
+      background:#fff;
+    }
+    .controls button{
+      background:var(--blue);
+      color:white;
+      font-weight:700;
+      border:none;
+      cursor:pointer;
+      margin-top:18px;
+    }
+    .grid4{
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:16px;
+      margin-bottom:18px;
+    }
+    .card{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:18px;
+    }
+    .kpi .label{color:var(--muted);font-size:13px;font-weight:600}
+    .kpi .value{font-size:34px;font-weight:800;margin-top:8px}
+    .kpi .note{margin-top:6px;font-size:12px;color:var(--muted)}
+    .layout{
+      display:grid;
+      grid-template-columns:1.25fr .95fr;
+      gap:18px;
+      margin-bottom:18px;
+    }
+    .section-title{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      margin-bottom:12px;
+    }
+    .section-title h2{margin:0;font-size:20px}
+    .section-title span{color:var(--muted);font-size:13px}
+    table{
+      width:100%;
+      border-collapse:collapse;
+      font-size:14px;
+    }
+    th,td{
+      padding:10px 10px;
+      border-bottom:1px solid var(--border);
+      text-align:left;
+      vertical-align:top;
+    }
+    th{
+      font-size:12px;
+      color:var(--muted);
+      text-transform:uppercase;
+      letter-spacing:.04em;
+    }
+    tr:last-child td{border-bottom:none}
+    .tag{
+      display:inline-block;
+      padding:5px 9px;
+      border-radius:999px;
+      font-size:12px;
+      font-weight:700;
+    }
+    .tag.danger{background:#fee2e2;color:#991b1b}
+    .tag.warn{background:#ffedd5;color:#9a3412}
+    .tag.safe{background:#d1fae5;color:#065f46}
+    .small{font-size:12px;color:var(--muted)}
+    .chartbox{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:18px;
+    }
+    .bars{display:flex; flex-direction:column; gap:12px; margin-top:8px}
+    .barrow{display:grid; grid-template-columns:120px 1fr 50px; gap:10px; align-items:center}
+    .track{
+      width:100%;
+      height:18px;
+      background:#eef2f7;
+      border-radius:999px;
+      overflow:hidden;
+    }
+    .fill{
+      height:100%;
+      border-radius:999px;
+    }
+    .legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+    .legend .item{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+    .swatch{width:12px;height:12px;border-radius:3px}
+    .donut{
+      width:220px;height:220px;border-radius:50%;
+      margin:6px auto 0;
+      position:relative;
+      background:conic-gradient(#ef4444 0deg 120deg,#f59e0b 120deg 240deg,#10b981 240deg 360deg);
+    }
+    .donut .hole{
+      position:absolute; inset:34px;
+      background:var(--card);
+      border-radius:50%;
+      display:flex;align-items:center;justify-content:center;
+      flex-direction:column;
+      text-align:center;
+      padding:14px;
+      font-weight:800;
+    }
+    .full{
+      margin-top:18px;
+    }
+    .actions li{margin-bottom:10px}
+    .muted{color:var(--muted)}
+    .footer-note{margin-top:14px;color:var(--muted);font-size:12px}
+    @media (max-width: 1050px){
+      .controls{grid-template-columns:repeat(2,1fr)}
+      .grid4{grid-template-columns:repeat(2,1fr)}
+      .layout,.chartbox{grid-template-columns:1fr}
+    }
+    @media (max-width: 640px){
+      .grid4,.controls{grid-template-columns:1fr}
+      h1{font-size:26px}
+      .wrap{padding:16px}
+      .barrow{grid-template-columns:90px 1fr 42px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div>
+        <h1>Care Coordination Risk Dashboard <span class="pill">Prototype</span></h1>
+        <div class="sub">
+          Post-discharge psychiatric care coordination dashboard that makes missing follow-up,
+          delayed outreach, missed appointments, and late escalation visible by design.
+        </div>
+      </div>
+      <div class="small">Today: <span id="todayLabel"></span></div>
+    </div>
+
+    <div class="controls">
+      <div>
+        <label>Filter by Risk Level</label>
+        <select id="riskFilter">
+          <option value="All">All</option>
+          <option>High</option>
+          <option>Medium</option>
+          <option>Low</option>
+        </select>
+      </div>
+      <div>
+        <label>Filter by Alert Status</label>
+        <select id="alertFilter">
+          <option value="All">All</option>
+          <option value="With Alerts">With Alerts</option>
+          <option value="No Alerts">No Alerts</option>
+        </select>
+      </div>
+      <div>
+        <label>Case Manager Caseload Threshold</label>
+        <input id="caseloadThreshold" type="number" value="30" min="1"/>
+      </div>
+      <div>
+        <label>Contact Window (days after discharge)</label>
+        <input id="contactWindow" type="number" value="2" min="0"/>
+      </div>
+      <div>
+        <button id="recalcBtn">Recalculate Dashboard</button>
+      </div>
+    </div>
+
+    <div class="grid4">
+      <div class="card kpi">
+        <div class="label">Total Patients</div>
+        <div class="value" id="kpiTotal">0</div>
+        <div class="note">Visible patient records in current filter</div>
+      </div>
+      <div class="card kpi">
+        <div class="label">Patients With Alerts</div>
+        <div class="value" id="kpiAlerts">0</div>
+        <div class="note">Any unresolved coordination gap</div>
+      </div>
+      <div class="card kpi">
+        <div class="label">High-Risk With No Recent Activity</div>
+        <div class="value" id="kpiHighRiskInactive">0</div>
+        <div class="note">High-risk patients inactive for 2+ days</div>
+      </div>
+      <div class="card kpi">
+        <div class="label">Average Days Since Discharge</div>
+        <div class="value" id="kpiAvgDays">0</div>
+        <div class="note">Across filtered records</div>
+      </div>
+    </div>
+
+    <div class="layout">
+      <div class="card">
+        <div class="section-title">
+          <h2>Urgent Alerts Panel</h2>
+          <span>Prioritized by number and severity of gaps</span>
+        </div>
+        <div id="alertsTableWrap"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <h2>Recommended Next Actions</h2>
+          <span>What the case manager should do now</span>
+        </div>
+        <ol class="actions" id="actionsList"></ol>
+        <div class="footer-note">
+          Logic rule: missed milestones trigger outreach, documentation prompts, and escalation prompts.
+        </div>
+      </div>
+    </div>
+
+    <div class="chartbox">
+      <div class="card">
+        <div class="section-title">
+          <h2>Alert Types</h2>
+          <span>Counts of silent coordination failures</span>
+        </div>
+        <div class="bars" id="alertBars"></div>
+      </div>
+      <div class="card">
+        <div class="section-title">
+          <h2>Risk Mix</h2>
+          <span>Filtered patient distribution</span>
+        </div>
+        <div class="donut" id="riskDonut">
+          <div class="hole">
+            <div id="riskDonutTotal" style="font-size:28px;">0</div>
+            <div class="small">Patients</div>
+          </div>
+        </div>
+        <div class="legend">
+          <div class="item"><span class="swatch" style="background:#ef4444"></span> High</div>
+          <div class="item"><span class="swatch" style="background:#f59e0b"></span> Medium</div>
+          <div class="item"><span class="swatch" style="background:#10b981"></span> Low</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card full">
+      <div class="section-title">
+        <h2>Patient Worklist</h2>
+        <span>Data layer powering the dashboard</span>
+      </div>
+      <div id="fullTableWrap"></div>
+    </div>
+  </div>
+
+  <script>
+    const TODAY = new Date("2026-04-06T12:00:00");
+    document.getElementById('todayLabel').textContent = TODAY.toLocaleDateString();
+
+    const data = [
+      {id:"P001", discharge:"2026-04-02", followupScheduled:"No", followupDate:null, contactAttempted:"No", contactDate:null, attended:"Unknown", outreachAttempts:0, risk:"High", escalated:"No", lastClinicalUpdate:null, caseload:34},
+      {id:"P002", discharge:"2026-04-03", followupScheduled:"Yes", followupDate:"2026-04-05", contactAttempted:"Yes", contactDate:"2026-04-04", attended:"Yes", outreachAttempts:1, risk:"Medium", escalated:"No", lastClinicalUpdate:"2026-04-04", caseload:34},
+      {id:"P003", discharge:"2026-04-01", followupScheduled:"Yes", followupDate:"2026-04-04", contactAttempted:"No", contactDate:null, attended:"No", outreachAttempts:2, risk:"High", escalated:"No", lastClinicalUpdate:"2026-04-01", caseload:34},
+      {id:"P004", discharge:"2026-04-04", followupScheduled:"Yes", followupDate:"2026-04-07", contactAttempted:"Yes", contactDate:"2026-04-05", attended:"Unknown", outreachAttempts:1, risk:"Low", escalated:"No", lastClinicalUpdate:"2026-04-05", caseload:28},
+      {id:"P005", discharge:"2026-03-31", followupScheduled:"No", followupDate:null, contactAttempted:"No", contactDate:null, attended:"Unknown", outreachAttempts:3, risk:"High", escalated:"Yes", lastClinicalUpdate:"2026-04-02", caseload:36},
+      {id:"P006", discharge:"2026-04-05", followupScheduled:"Yes", followupDate:"2026-04-06", contactAttempted:"Yes", contactDate:"2026-04-05", attended:"Unknown", outreachAttempts:1, risk:"Medium", escalated:"No", lastClinicalUpdate:"2026-04-05", caseload:29},
+      {id:"P007", discharge:"2026-03-30", followupScheduled:"Yes", followupDate:"2026-04-01", contactAttempted:"Yes", contactDate:"2026-03-31", attended:"No", outreachAttempts:2, risk:"High", escalated:"Yes", lastClinicalUpdate:"2026-04-04", caseload:31},
+      {id:"P008", discharge:"2026-04-02", followupScheduled:"Yes", followupDate:"2026-04-03", contactAttempted:"No", contactDate:null, attended:"Unknown", outreachAttempts:0, risk:"Medium", escalated:"No", lastClinicalUpdate:null, caseload:32}
+    ];
+
+    function dateDiffDays(a, b){
+      const ms = 1000 * 60 * 60 * 24;
+      return Math.floor((a - b) / ms);
+    }
+
+    function parseDate(s){
+      if(!s) return null;
+      return new Date(s + "T12:00:00");
+    }
+
+    function enrich(row, thresholds){
+      const dischargeDate = parseDate(row.discharge);
+      const followupDate = parseDate(row.followupDate);
+      const lastUpdate = parseDate(row.lastClinicalUpdate);
+      const daysSinceDischarge = dateDiffDays(TODAY, dischargeDate);
+
+      const noFollowupFlag = row.followupScheduled === "No" && daysSinceDischarge > 1;
+      const noContactFlag = row.contactAttempted === "No" && daysSinceDischarge > thresholds.contactWindow;
+      const missedAppointmentFlag = followupDate && TODAY > followupDate && row.attended !== "Yes";
+      const escalationNeededFlag = row.outreachAttempts >= 2 && row.escalated === "No";
+      const highRiskInactiveFlag =
+        row.risk === "High" &&
+        ((lastUpdate && dateDiffDays(TODAY, lastUpdate) >= 2) || !lastUpdate);
+
+      const caseloadHigh = row.caseload > thresholds.caseloadThreshold;
+
+      const alerts = [];
+      if(noFollowupFlag) alerts.push({type:"No Follow-up Scheduled", severity:"danger"});
+      if(noContactFlag) alerts.push({type:"No Contact Attempt", severity:"danger"});
+      if(missedAppointmentFlag) alerts.push({type:"Missed/Undocumented Appointment Outcome", severity:"danger"});
+      if(escalationNeededFlag) alerts.push({type:"Escalation Needed", severity:"warn"});
+      if(highRiskInactiveFlag) alerts.push({type:"High-Risk No Recent Activity", severity:"danger"});
+      if(caseloadHigh) alerts.push({type:"High Caseload", severity:"warn"});
+
+      let nextAction = "Continue routine monitoring.";
+      if(noContactFlag || noFollowupFlag) nextAction = "Attempt same-day outreach and document outcome.";
+      if(missedAppointmentFlag) nextAction = "Verify appointment outcome, contact patient, and document next step.";
+      if(escalationNeededFlag || (row.risk === "High" && (noContactFlag || missedAppointmentFlag))) {
+        nextAction = "Escalate to clinical team and document escalation.";
+      }
+
+      return {
+        ...row,
+        daysSinceDischarge,
+        alerts,
+        alertCount: alerts.length,
+        nextAction,
+        highRiskInactiveFlag
+      };
+    }
+
+    function filterRows(rows){
+      const risk = document.getElementById('riskFilter').value;
+      const alertFilter = document.getElementById('alertFilter').value;
+      return rows.filter(r => {
+        const riskPass = risk === 'All' || r.risk === risk;
+        const alertPass =
+          alertFilter === 'All' ||
+          (alertFilter === 'With Alerts' && r.alertCount > 0) ||
+          (alertFilter === 'No Alerts' && r.alertCount === 0);
+        return riskPass && alertPass;
+      });
+    }
+
+    function render(){
+      const thresholds = {
+        caseloadThreshold: Number(document.getElementById('caseloadThreshold').value || 30),
+        contactWindow: Number(document.getElementById('contactWindow').value || 2)
+      };
+
+      const enriched = data.map(d => enrich(d, thresholds));
+      const rows = filterRows(enriched);
+
+      const total = rows.length;
+      const withAlerts = rows.filter(r => r.alertCount > 0).length;
+      const highRiskInactive = rows.filter(r => r.highRiskInactiveFlag).length;
+      const avgDays = total ? (rows.reduce((a,b) => a + b.daysSinceDischarge, 0) / total).toFixed(1) : 0;
+
+      document.getElementById('kpiTotal').textContent = total;
+      document.getElementById('kpiAlerts').textContent = withAlerts;
+      document.getElementById('kpiHighRiskInactive').textContent = highRiskInactive;
+      document.getElementById('kpiAvgDays').textContent = avgDays;
+
+      // Alerts table
+      const alertRows = [...rows].sort((a,b) => b.alertCount - a.alertCount || (b.risk === 'High') - (a.risk === 'High'));
+      let alertsHtml = `<table>
+        <thead>
+          <tr>
+            <th>Patient</th><th>Risk</th><th>Days Since Discharge</th><th>Alerts</th><th>Next Action</th>
+          </tr>
+        </thead><tbody>`;
+      if(alertRows.length === 0){
+        alertsHtml += `<tr><td colspan="5">No records match the current filter.</td></tr>`;
+      } else {
+        for(const r of alertRows){
+          const alertTags = r.alerts.length
+            ? r.alerts.map(a => `<span class="tag ${a.severity==='danger'?'danger':a.severity==='warn'?'warn':'safe'}">${a.type}</span>`).join(' ')
+            : `<span class="tag safe">No Active Alerts</span>`;
+          alertsHtml += `<tr>
+            <td><strong>${r.id}</strong></td>
+            <td>${r.risk}</td>
+            <td>${r.daysSinceDischarge}</td>
+            <td>${alertTags}</td>
+            <td>${r.nextAction}</td>
+          </tr>`;
+        }
+      }
+      alertsHtml += `</tbody></table>`;
+      document.getElementById('alertsTableWrap').innerHTML = alertsHtml;
+
+      // Recommended actions summary
+      const actionCounts = {};
+      rows.forEach(r => { actionCounts[r.nextAction] = (actionCounts[r.nextAction] || 0) + 1; });
+      const actionItems = Object.entries(actionCounts)
+        .sort((a,b) => b[1]-a[1])
+        .map(([action,count]) => `<li><strong>${count}</strong> patient(s): ${action}</li>`)
+        .join('');
+      document.getElementById('actionsList').innerHTML = actionItems || '<li>No actions in current filter.</li>';
+
+      // Alert bars
+      const alertTypeCounts = {};
+      rows.forEach(r => r.alerts.forEach(a => { alertTypeCounts[a.type] = (alertTypeCounts[a.type] || 0) + 1; }));
+      const maxCount = Math.max(1, ...Object.values(alertTypeCounts), 1);
+      const palette = {
+        "No Follow-up Scheduled":"#ef4444",
+        "No Contact Attempt":"#dc2626",
+        "Missed/Undocumented Appointment Outcome":"#f97316",
+        "Escalation Needed":"#f59e0b",
+        "High-Risk No Recent Activity":"#b91c1c",
+        "High Caseload":"#2563eb"
+      };
+      const barHtml = (Object.entries(alertTypeCounts).length ? Object.entries(alertTypeCounts) : [["No Alerts",0]])
+        .map(([label,count]) => {
+          const pct = Math.round((count / maxCount) * 100);
+          const color = palette[label] || '#10b981';
+          return `<div class="barrow">
+            <div>${label}</div>
+            <div class="track"><div class="fill" style="width:${pct}%;background:${color}"></div></div>
+            <div><strong>${count}</strong></div>
+          </div>`;
+        }).join('');
+      document.getElementById('alertBars').innerHTML = barHtml;
+
+      // Donut risk mix
+      const high = rows.filter(r => r.risk === 'High').length;
+      const medium = rows.filter(r => r.risk === 'Medium').length;
+      const low = rows.filter(r => r.risk === 'Low').length;
+      const sum = Math.max(1, high + medium + low);
+      const degHigh = (high / sum) * 360;
+      const degMed = degHigh + (medium / sum) * 360;
+      const donut = document.getElementById('riskDonut');
+      donut.style.background = `conic-gradient(#ef4444 0deg ${degHigh}deg,#f59e0b ${degHigh}deg ${degMed}deg,#10b981 ${degMed}deg 360deg)`;
+      document.getElementById('riskDonutTotal').textContent = total;
+
+      // Full table
+      let fullHtml = `<table>
+        <thead><tr>
+          <th>Patient</th><th>Discharge</th><th>Follow-up</th><th>Contact</th><th>Attended</th>
+          <th>Attempts</th><th>Risk</th><th>Escalated</th><th>Last Clinical Update</th><th>Caseload</th><th>Days Since Discharge</th>
+        </tr></thead><tbody>`;
+      rows.forEach(r => {
+        fullHtml += `<tr>
+          <td><strong>${r.id}</strong></td>
+          <td>${r.discharge}</td>
+          <td>${r.followupScheduled}${r.followupDate ? ` (${r.followupDate})` : ''}</td>
+          <td>${r.contactAttempted}${r.contactDate ? ` (${r.contactDate})` : ''}</td>
+          <td>${r.attended}</td>
+          <td>${r.outreachAttempts}</td>
+          <td>${r.risk}</td>
+          <td>${r.escalated}</td>
+          <td>${r.lastClinicalUpdate || '—'}</td>
+          <td>${r.caseload}</td>
+          <td>${r.daysSinceDischarge}</td>
+        </tr>`;
+      });
+      fullHtml += `</tbody></table>`;
+      document.getElementById('fullTableWrap').innerHTML = fullHtml;
+    }
+
+    document.getElementById('recalcBtn').addEventListener('click', render);
+    render();
+  </script>
+</body>
+</html>
